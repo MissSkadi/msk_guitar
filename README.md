@@ -2,6 +2,8 @@
 
 A free guitar resource for RedM servers using RSG. Use a guitar from your inventory to play a configured recording while walking or riding. Nearby players hear the music through xSound.
 
+![A character playing guitar by lantern light in RedM](preview.png)
+
 ## Requirements
 
 - rsg-core

@@ -1,2 +1,0 @@
--- Copy this entry into the item table in rsg-core/shared/items.lua.
-guitar = { name = 'guitar', label = 'Guitar', weight = 1500, type = 'item', image = 'guitar.png', unique = true, useable = true, shouldClose = true, description = 'An acoustic guitar for playing music and singing.' },

@@ -14,7 +14,7 @@ local function blocked(ped, shortHop)
     local speed = GetEntitySpeed(mover)
     local reason
     if IsPedDeadOrDying(ped, false) then reason = 'dead'
-    elseif IsPedClimbing(ped) or status(0x59643424B68D52B5, ped) then reason = 'climbing'
+    elseif status(0x59643424B68D52B5, ped) then reason = 'climbing'
     elseif not shortHop and IsPedFalling(ped) then reason = 'falling'
     elseif status(0x3AA24CCC0D451379, ped) or status(0x42429C674B61238B, ped) then reason = 'restrained'
     elseif IsPedRagdoll(ped) then reason = 'Ragdoll'
@@ -79,7 +79,7 @@ RegisterNetEvent('msk_guitar:menu', function()
 end)
 
 local function attachGuitar(state)
-    local o, r = Config.offset, Config.rotation
+    local o, r = Config.poses[state.gender].offset, Config.poses[state.gender].rotation
     AttachEntityToEntity(state.object, state.ped, state.bone, o.x, o.y, o.z, r.x, r.y, r.z,
         false, false, false, false, 2, true, false, false)
 end
@@ -101,18 +101,18 @@ RegisterCommand('guitarpos', function(_, args)
             end
             values[i] = value
         end
-        Config.offset = vector3(values[1], values[2], values[3])
-        Config.rotation = vector3(values[4], values[5], values[6])
+        Config.poses[state.gender].offset = vector3(values[1], values[2], values[3])
+        Config.poses[state.gender].rotation = vector3(values[4], values[5], values[6])
         attachGuitar(state)
     end
-    local o, r = Config.offset, Config.rotation
+    local o, r = Config.poses[state.gender].offset, Config.poses[state.gender].rotation
     print(('offset = vector3(%.3f, %.3f, %.3f), rotation = vector3(%.1f, %.1f, %.1f),'):format(
         o.x, o.y, o.z, r.x, r.y, r.z))
 end)
 
 -- The invisible reference has zero offset on the same spine bone.
 -- Convert the edited instrument transform into that local frame.
-local function readGuitarPose(reference, object)
+local function readGuitarPose(state, reference, object)
     local f, r, u = GetEntityMatrix(reference)
     local forward, right, up = GetEntityMatrix(object)
     local pos = GetEntityCoords(object)
@@ -122,8 +122,8 @@ local function readGuitarPose(reference, object)
         forward.x * f.x + forward.y * f.y + forward.z * f.z)
     local roll = math.atan(-(right.x * u.x + right.y * u.y + right.z * u.z),
         up.x * u.x + up.y * u.y + up.z * u.z)
-    Config.offset = offset
-    Config.rotation = vector3(math.deg(pitch), math.deg(roll), math.deg(yaw))
+    Config.poses[state.gender].offset = offset
+    Config.poses[state.gender].rotation = vector3(math.deg(pitch), math.deg(roll), math.deg(yaw))
 end
 
 local controls = {
@@ -221,7 +221,7 @@ RegisterCommand('guitargizmo', function()
     if sessions[localId] ~= state then return end
     lib.hideTextUI()
     FreezeEntityPosition(object, false)
-    if ok and result then ok, result = pcall(readGuitarPose, ref, object) end
+    if ok and result then ok, result = pcall(readGuitarPose, state, ref, object) end
     if not ok then print('[msk_guitar] Gizmo: ' .. tostring(result)) end
     DeleteEntity(ref)
     state.reference = nil
@@ -288,7 +288,7 @@ local function perform(state)
         local shortHop = airborneSince and now - airborneSince < 900
         local reason, speed, mode = blocked(ped, shortHop)
         -- Pause only the clip. Keep checking for equipped weapons.
-        if shortHop then
+        if shortHop or IsPedClimbing(ped) then
             resumeAt = now + 100
         elseif not state.editing and (IsControlPressed(0, 0xAC4BD4F1) or IsDisabledControlPressed(0, 0xAC4BD4F1)) then
             if not resumeAt then StopAnimTask(ped, dict, Config.clip, 4.0) end
